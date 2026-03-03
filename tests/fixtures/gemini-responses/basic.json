@@ -1,0 +1,16 @@
+{
+  "issues": [
+    {
+      "title": "Missing null check in user lookup",
+      "description": "The getUser function does not handle the case where the user is not found, which will cause a runtime error when accessing properties on undefined.",
+      "severity": "high",
+      "category": "bug",
+      "file": "src/users.ts",
+      "startLine": 15,
+      "endLine": 20,
+      "snippet": "const user = users.find(u => u.id === id);\nreturn user.name;",
+      "suggestedFix": "Add a null check: const user = users.find(u => u.id === id);\nif (!user) throw new Error(`User ${id} not found`);\nreturn user.name;",
+      "confidence": 0.92
+    }
+  ]
+}

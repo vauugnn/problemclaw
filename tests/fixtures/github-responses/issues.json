@@ -1,0 +1,20 @@
+[
+  {
+    "number": 1,
+    "title": "Fix login redirect loop",
+    "body": "Users get stuck in a redirect loop when logging in with expired sessions.",
+    "labels": [{ "name": "bug" }],
+    "state": "open",
+    "html_url": "https://github.com/test/repo/issues/1",
+    "pull_request": null
+  },
+  {
+    "number": 2,
+    "title": "Add rate limiting to API",
+    "body": "Our API endpoints have no rate limiting.",
+    "labels": [{ "name": "enhancement" }],
+    "state": "open",
+    "html_url": "https://github.com/test/repo/issues/2",
+    "pull_request": null
+  }
+]
