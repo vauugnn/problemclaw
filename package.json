@@ -4,7 +4,7 @@
   "description": "AI-powered codebase scanner that identifies issues and creates GitHub issues automatically",
   "type": "module",
   "bin": {
-    "problemclaw": "./dist/cli.js"
+    "problemclaw": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
