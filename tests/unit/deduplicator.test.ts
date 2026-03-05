@@ -16,6 +16,7 @@ function makeIssue(overrides: Partial<AnalysisIssue> = {}): AnalysisIssue {
     },
     suggestedFix: "Add null check: if (user?.id)",
     confidence: 0.9,
+    labels: [],
     ...overrides,
   };
 }
@@ -37,7 +38,7 @@ function makeGitHubIssue(
 describe("deduplicateIssues", () => {
   it("returns unique issues when no existing issues match", () => {
     const issues = [makeIssue()];
-    const results = deduplicateIssues(issues, [], ["openclaw"]);
+    const results = deduplicateIssues(issues, [], ["problemclaw"]);
 
     expect(results).toHaveLength(1);
     expect(results[0].isDuplicate).toBe(false);
@@ -51,7 +52,7 @@ describe("deduplicateIssues", () => {
       makeGitHubIssue({ title: "Null pointer in auth handler" }),
     ];
 
-    const results = deduplicateIssues(issues, existing, ["openclaw"]);
+    const results = deduplicateIssues(issues, existing, ["problemclaw"]);
 
     expect(results).toHaveLength(1);
     expect(results[0].isDuplicate).toBe(true);
@@ -65,7 +66,7 @@ describe("deduplicateIssues", () => {
       makeGitHubIssue({ title: "Fix CSS alignment on dashboard" }),
     ];
 
-    const results = deduplicateIssues(issues, existing, ["openclaw"]);
+    const results = deduplicateIssues(issues, existing, ["problemclaw"]);
 
     expect(results).toHaveLength(1);
     expect(results[0].isDuplicate).toBe(false);
@@ -77,7 +78,7 @@ describe("deduplicateIssues", () => {
       makeIssue({ title: "Null pointer in auth handler" }),
     ];
 
-    const results = deduplicateIssues(issues, [], ["openclaw"]);
+    const results = deduplicateIssues(issues, [], ["problemclaw"]);
 
     const unique = results.filter((r) => !r.isDuplicate);
     expect(unique).toHaveLength(1);
@@ -85,15 +86,15 @@ describe("deduplicateIssues", () => {
 
   it("formats issue body with severity labels", () => {
     const issues = [makeIssue({ severity: "critical" })];
-    const results = deduplicateIssues(issues, [], ["openclaw"]);
+    const results = deduplicateIssues(issues, [], ["problemclaw"]);
 
     expect(results[0].issue.labels).toContain("severity:critical");
-    expect(results[0].issue.labels).toContain("openclaw");
+    expect(results[0].issue.labels).toContain("problemclaw");
   });
 
   it("includes severity in title prefix", () => {
     const issues = [makeIssue({ severity: "high" })];
-    const results = deduplicateIssues(issues, [], ["openclaw"]);
+    const results = deduplicateIssues(issues, [], ["problemclaw"]);
 
     expect(results[0].issue.title).toMatch(/^\[high\]/);
   });

@@ -1,4 +1,4 @@
-# OpenClaw — Technical Brief
+# ProblemClaw — Technical Brief
 
 ## Stack
 
@@ -16,13 +16,13 @@
 ### Pipeline Flow
 
 ```
-CLI (Commander) → Config (cosmiconfig + Zod)
-                → Scanner (globby, .gitignore-aware)
-                → Chunker (token-aware, ~400K per chunk)
-                → Analyzer (Gemini API with responseSchema)
-                → Deduplicator (Jaccard similarity + AI in-prompt)
-                → Issue Creator (Octokit)
-                → Reporter (chalk/ora terminal or JSON)
+CLI (Commander) -> Config (cosmiconfig + Zod)
+                -> Scanner (globby, .gitignore-aware)
+                -> Chunker (token-aware, ~400K per chunk)
+                -> Analyzer (Gemini API with responseSchema)
+                -> Deduplicator (Jaccard similarity + AI in-prompt)
+                -> Issue Creator (Octokit)
+                -> Reporter (chalk/ora terminal or JSON)
 ```
 
 ### Key Design Decisions
@@ -36,11 +36,8 @@ CLI (Commander) → Config (cosmiconfig + Zod)
 
 ### Auth Strategy
 
-```
-gh auth token → $GITHUB_TOKEN → CLI --token flag
-```
-
-Auto-detect prioritizes gh CLI for zero-config experience.
+- GitHub: `gh auth token` -> `$GITHUB_TOKEN`
+- Gemini: `~/.config/problemclaw/credentials.json` -> `$GEMINI_API_KEY`
 
 ### Error Handling
 
@@ -48,18 +45,3 @@ Auto-detect prioritizes gh CLI for zero-config experience.
 - File read errors: skip with warning, continue
 - GitHub API errors: surface to user with clear message
 - Missing auth: exit with setup instructions
-
-## File Structure
-
-```
-src/
-├── cli.ts              # Entry point
-├── commands/           # scan, init, auth
-├── core/               # scanner, chunker, analyzer, deduplicator, pipeline
-├── github/             # client, issues, labels
-├── config/             # loader, schema, defaults
-├── prompts/            # system prompt, analysis prompt, Gemini schemas
-├── output/             # reporter, json-reporter, spinner
-├── types/              # TypeScript interfaces
-└── utils/              # tokens, retry, logger, env
-```

@@ -7,7 +7,7 @@ const DEFAULT_CONFIG = {
   repo: "owner/repo",
   severity: "medium",
   maxIssues: 10,
-  labels: ["openclaw"],
+  labels: ["problemclaw"],
   exclude: [
     "**/node_modules/**",
     "**/dist/**",
@@ -19,9 +19,9 @@ const DEFAULT_CONFIG = {
 export function registerInitCommand(program: Command): void {
   program
     .command("init")
-    .description("Create a .openclawrc.json configuration file")
+    .description("Create a .problemclawrc.json configuration file")
     .action(async () => {
-      const configPath = ".openclawrc.json";
+      const configPath = ".problemclawrc.json";
 
       if (existsSync(configPath)) {
         console.log(
@@ -43,7 +43,7 @@ export function registerInitCommand(program: Command): void {
         `  2. Set ${chalk.cyan("GEMINI_API_KEY")} environment variable`,
       );
       console.log(
-        `  3. Run ${chalk.cyan("openclaw scan")} to analyze your codebase`,
+        `  3. Run ${chalk.cyan("problemclaw scan")} to analyze your codebase`,
       );
     });
 }

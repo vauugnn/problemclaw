@@ -1,10 +1,10 @@
 {
-  "name": "openclaw",
+  "name": "problemclaw",
   "version": "0.1.0",
   "description": "AI-powered codebase scanner that identifies issues and creates GitHub issues automatically",
   "type": "module",
   "bin": {
-    "openclaw": "./dist/cli.js"
+    "problemclaw": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -39,7 +39,6 @@
     "chalk": "^5.6.2",
     "commander": "^14.0.3",
     "cosmiconfig": "^9.0.1",
-    "dotenv": "^17.3.1",
     "globby": "^14.1.0",
     "ora": "^8.2.0",
     "p-limit": "^7.3.0",

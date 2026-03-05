@@ -46,7 +46,7 @@ describe("validateConfig", () => {
   it("applies defaults for unspecified fields", () => {
     const config = validateConfig({ repo: "a/b" });
     expect(config.concurrency).toBe(3);
-    expect(config.labels).toEqual(["openclaw"]);
+    expect(config.labels).toEqual(["problemclaw"]);
     expect(config.json).toBe(false);
   });
 });

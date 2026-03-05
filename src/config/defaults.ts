@@ -1,6 +1,6 @@
-import type { OpenClawConfig } from "../types/index.js";
+import type { ProblemClawConfig } from "../types/index.js";
 
-export const DEFAULT_CONFIG: Omit<OpenClawConfig, "repo"> = {
+export const DEFAULT_CONFIG: Omit<ProblemClawConfig, "repo"> = {
   model: "gemini-2.5-flash",
   severity: "medium",
   categories: [
@@ -12,6 +12,10 @@ export const DEFAULT_CONFIG: Omit<OpenClawConfig, "repo"> = {
     "type-safety",
     "concurrency",
     "memory-leak",
+    "architecture",
+    "ux",
+    "feature-gap",
+    "accessibility",
   ],
   maxIssues: 10,
   include: ["**/*.{ts,tsx,js,jsx,py,go,rs,java,rb,php,c,cpp,h,hpp,cs}"],
@@ -31,8 +35,9 @@ export const DEFAULT_CONFIG: Omit<OpenClawConfig, "repo"> = {
   ],
   chunkSize: 400_000,
   concurrency: 3,
-  labels: ["openclaw"],
+  labels: ["problemclaw"],
   dryRun: false,
+  review: false,
   json: false,
 };
 

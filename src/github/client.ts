@@ -14,7 +14,7 @@ export function createClient(token?: string): Octokit {
         "Options:",
         "  1. Install gh CLI and run: gh auth login",
         "  2. Set GITHUB_TOKEN environment variable",
-        "  3. Pass --token flag to openclaw scan",
+        "  3. Pass --token flag to problemclaw scan",
       ].join("\n"),
     );
   }

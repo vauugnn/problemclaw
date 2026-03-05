@@ -19,6 +19,7 @@ export async function analyzeChunk(
     model: string;
     categories: Category[];
     minSeverity: Severity;
+    repoLabels?: string[];
   },
 ): Promise<AnalysisResult> {
   const startTime = Date.now();
@@ -36,6 +37,7 @@ export async function analyzeChunk(
     existingIssueTitles,
     options.categories,
     options.minSeverity,
+    options.repoLabels ?? [],
   );
 
   const response = await withRetry(async () => {
@@ -66,6 +68,7 @@ export async function analyzeChunk(
         snippet: string;
         suggestedFix: string;
         confidence: number;
+        labels: string[];
       }>;
     };
   });
@@ -88,6 +91,7 @@ export async function analyzeChunk(
       },
       suggestedFix: raw.suggestedFix,
       confidence: raw.confidence,
+      labels: raw.labels ?? [],
     }));
 
   logger.info(

@@ -1,44 +1,31 @@
-# OpenClaw
+# ProblemClaw
 
 AI-powered codebase scanner that identifies potential issues and creates GitHub issues automatically.
 
-OpenClaw uses Google Gemini to analyze your source code for bugs, security vulnerabilities, performance problems, and other issues — then creates well-structured GitHub issues for anything it finds.
+ProblemClaw uses Google Gemini to analyze your source code for bugs, security vulnerabilities, performance problems, and other issues — then creates well-structured GitHub issues for anything it finds.
 
 ## Quick Start
 
 ```bash
-# Set up API keys
-export GEMINI_API_KEY="your-gemini-key"
-# GitHub auth: either gh CLI (auto-detected) or:
-export GITHUB_TOKEN="your-github-token"
+# One-time setup — saves keys locally
+npx problemclaw auth
 
-# Run a scan (dry run first)
-npx tsx src/cli.ts scan --repo owner/repo --dry-run
+# Scan current repo (auto-detects GitHub remote)
+npx problemclaw scan --dry-run
 
 # Create issues for real
-npx tsx src/cli.ts scan --repo owner/repo
-```
-
-## Installation
-
-```bash
-git clone <repo-url>
-cd problemclaw
-npm install
-npm run build
+npx problemclaw scan
 ```
 
 ## Usage
 
-### Scan Command
+### Scan
 
 ```bash
-openclaw scan [path] [options]
+problemclaw scan [options]
 
 Options:
-  -r, --repo <owner/repo>      Target GitHub repository (required)
-  -t, --token <token>           GitHub PAT (default: auto-detect)
-  -g, --gemini-key <key>        Gemini API key (default: $GEMINI_API_KEY)
+  -r, --repo <owner/repo>      GitHub repo (auto-detected from git remote)
   -d, --dry-run                 Preview issues without creating them
   -j, --json                    JSON output
   -s, --severity <level>        Min severity: critical|high|medium|low (default: medium)
@@ -47,28 +34,27 @@ Options:
   --model <model>               Gemini model (default: gemini-2.5-flash)
 ```
 
-### Init Command
+### Auth
 
 ```bash
-openclaw init    # Creates .openclawrc.json with defaults
+problemclaw auth    # Set up or check API keys (saved to ~/.config/problemclaw/)
 ```
 
-### Auth Command
+### Init
 
 ```bash
-openclaw auth    # Check authentication status
+problemclaw init    # Create .problemclawrc.json with defaults
 ```
 
 ## Configuration
 
-Create `.openclawrc.json` in your project root:
+Create `.problemclawrc.json` in your project root:
 
 ```json
 {
-  "repo": "owner/repo",
   "severity": "medium",
   "maxIssues": 10,
-  "labels": ["openclaw"],
+  "labels": ["problemclaw"],
   "exclude": [
     "**/node_modules/**",
     "**/dist/**",
@@ -79,13 +65,12 @@ Create `.openclawrc.json` in your project root:
 
 ## Authentication
 
-OpenClaw auto-detects GitHub credentials:
+ProblemClaw auto-detects GitHub credentials:
 
 1. **gh CLI** (recommended): If you have `gh` installed and authenticated, it works automatically
-2. **Environment variable**: Set `GITHUB_TOKEN`
-3. **CLI flag**: Pass `--token`
+2. **Environment variable**: `GITHUB_TOKEN`
 
-For Gemini, set `GEMINI_API_KEY` or pass `--gemini-key`.
+For Gemini, run `problemclaw auth` once to save your API key.
 
 ## Issue Categories
 
@@ -104,19 +89,8 @@ For Gemini, set `GEMINI_API_KEY` or pass `--gemini-key`.
 
 ```bash
 npm test              # Run all tests
-npm run test:watch    # Watch mode
 npm run build         # Build with tsup
 npm run lint          # Type-check
-```
-
-## Architecture
-
-```
-Scanner (globby)  →  Chunker (token-aware)  →  Analyzer (Gemini)
-                                                      |
-                                             Deduplicator ← GitHub Client
-                                                      |
-                                                Issue Creator → Reporter
 ```
 
 ## License

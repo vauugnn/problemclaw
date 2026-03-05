@@ -6,6 +6,7 @@ export function buildAnalysisPrompt(
   existingIssueTitles: string[],
   categories: Category[],
   minSeverity: Severity,
+  repoLabels: string[] = [],
 ): string {
   const fileBlocks = files
     .map(
@@ -19,6 +20,11 @@ export function buildAnalysisPrompt(
       ? `## Existing GitHub Issues (DO NOT duplicate)\n${existingIssueTitles.map((t) => `- ${t}`).join("\n")}`
       : "## Existing GitHub Issues\nNone currently open.";
 
+  const labelsBlock =
+    repoLabels.length > 0
+      ? `## Available Repository Labels\nPick 1-3 labels from this list that best describe each issue. Only use labels from this list.\n${repoLabels.map((l) => `- ${l}`).join("\n")}`
+      : "## Available Repository Labels\nNo labels available. Return an empty labels array for each issue.";
+
   return `${SYSTEM_PROMPT}
 
 ## Configuration
@@ -27,6 +33,8 @@ export function buildAnalysisPrompt(
 - Only report issues at or above the minimum severity level.
 
 ${existingIssuesBlock}
+
+${labelsBlock}
 
 ## Source Code to Analyze
 

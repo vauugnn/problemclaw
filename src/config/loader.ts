@@ -1,9 +1,9 @@
 import { cosmiconfig } from "cosmiconfig";
 import { validatePartialConfig } from "./schema.js";
 import { DEFAULT_CONFIG } from "./defaults.js";
-import type { OpenClawConfig, PartialConfig } from "../types/index.js";
+import type { ProblemClawConfig, PartialConfig } from "../types/index.js";
 
-const MODULE_NAME = "openclaw";
+const MODULE_NAME = "problemclaw";
 
 const explorer = cosmiconfig(MODULE_NAME, {
   searchPlaces: [
@@ -31,18 +31,19 @@ export async function loadConfigFile(
 export function mergeConfig(
   fileConfig: PartialConfig,
   cliConfig: PartialConfig,
-): OpenClawConfig {
+): ProblemClawConfig {
   const merged = {
     ...DEFAULT_CONFIG,
     ...fileConfig,
     ...cliConfig,
   };
 
-  if (!merged.repo) {
+  // repo is only required when not in dry-run or review mode
+  if (!merged.repo && !merged.dryRun && !merged.review) {
     throw new Error(
-      "Repository is required. Use --repo owner/repo or set it in .openclawrc.json",
+      "Repository is required. Use --repo owner/repo or set it in .problemclawrc.json\n(not needed with --dry-run or --review)",
     );
   }
 
-  return merged as OpenClawConfig;
+  return merged as ProblemClawConfig;
 }

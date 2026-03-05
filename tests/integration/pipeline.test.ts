@@ -40,6 +40,7 @@ describe("deduplication pipeline integration", () => {
         },
         suggestedFix: "Check session validity before redirect",
         confidence: 0.85,
+        labels: [],
       },
       {
         title: "SQL injection in search endpoint",
@@ -54,13 +55,14 @@ describe("deduplication pipeline integration", () => {
         },
         suggestedFix: "Use parameterized queries",
         confidence: 0.95,
+        labels: [],
       },
     ];
 
     const results = deduplicateIssues(
       analysisIssues,
       mockExistingIssues,
-      ["openclaw"],
+      ["problemclaw"],
     );
 
     expect(results).toHaveLength(2);
@@ -94,9 +96,10 @@ describe("deduplication pipeline integration", () => {
       },
       suggestedFix: `Fix for ${title}`,
       confidence: 0.8,
+      labels: [],
     }));
 
-    const results = deduplicateIssues(issues, [], ["openclaw"]);
+    const results = deduplicateIssues(issues, [], ["problemclaw"]);
     const unique = results.filter((r) => !r.isDuplicate);
 
     // All should be unique since they have distinct titles

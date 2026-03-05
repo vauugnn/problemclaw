@@ -7,12 +7,12 @@ import type { Category, Severity } from "../types/index.js";
 export function registerScanCommand(program: Command): void {
   program
     .command("scan")
-    .description("Scan codebase for issues and create GitHub issues")
-    .argument("[path]", "Path to scan", ".")
-    .option("-r, --repo <owner/repo>", "Target GitHub repository")
+    .description("Scan current directory for issues and create GitHub issues")
+    .option("-r, --repo <owner/repo>", "GitHub repo (auto-detected from git remote)")
     .option("-t, --token <token>", "GitHub personal access token")
     .option("-g, --gemini-key <key>", "Gemini API key")
     .option("-d, --dry-run", "Preview issues without creating them")
+    .option("-R, --review", "Interactively review each issue before creating")
     .option("-j, --json", "Output results as JSON")
     .option(
       "-s, --severity <level>",
@@ -21,15 +21,16 @@ export function registerScanCommand(program: Command): void {
     .option("-c, --categories <list>", "Comma-separated categories")
     .option("-m, --max-issues <n>", "Maximum issues to create", parseInt)
     .option("--model <model>", "Gemini model to use")
-    .action(async (path: string, options: Record<string, unknown>) => {
+    .action(async (options: Record<string, unknown>) => {
       try {
-        const fileConfig = await loadConfigFile(path);
+        const fileConfig = await loadConfigFile();
 
         const cliConfig: Record<string, unknown> = {};
         if (options.repo) cliConfig.repo = options.repo;
         if (options.token) cliConfig.githubToken = options.token;
         if (options.geminiKey) cliConfig.geminiKey = options.geminiKey;
         if (options.dryRun) cliConfig.dryRun = true;
+        if (options.review) cliConfig.review = true;
         if (options.json) cliConfig.json = true;
         if (options.severity) cliConfig.severity = options.severity as Severity;
         if (options.categories) {
@@ -39,11 +40,6 @@ export function registerScanCommand(program: Command): void {
         if (options.model) cliConfig.model = options.model;
 
         const config = mergeConfig(fileConfig, cliConfig);
-
-        // Change to scan path if specified
-        if (path !== ".") {
-          process.chdir(path);
-        }
 
         await runPipeline(config);
       } catch (error) {

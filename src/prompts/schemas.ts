@@ -20,7 +20,7 @@ export const analysisResponseSchema = {
           description: {
             type: Type.STRING,
             description:
-              "Detailed description of the issue, why it matters, and its impact",
+              "Comprehensive, multi-paragraph description (minimum 3 paragraphs). Must include: (1) Problem statement — what is happening and the root cause, (2) Impact — who is affected and how, with specific scenarios, (3) Current vs expected behavior, (4) Context — how this relates to the broader codebase/product, (5) Edge cases that make it worse. Write like a detailed GitHub issue a developer unfamiliar with the code can fully understand. Never be brief — explain thoroughly.",
           },
           severity: {
             type: Type.STRING,
@@ -38,6 +38,10 @@ export const analysisResponseSchema = {
               "type-safety",
               "concurrency",
               "memory-leak",
+              "architecture",
+              "ux",
+              "feature-gap",
+              "accessibility",
             ],
             description: "Issue category",
           },
@@ -60,11 +64,19 @@ export const analysisResponseSchema = {
           suggestedFix: {
             type: Type.STRING,
             description:
-              "Concrete code or steps to fix the issue",
+              "Thorough recommended approach (minimum 2 paragraphs). Must include: (1) Strategy — the overall approach and reasoning, (2) Key changes — what files/components need to change and why, (3) Acceptance criteria — bullet list of concrete, testable conditions for 'done', (4) Considerations — trade-offs, risks, or things to watch out for. Describe the target behavior, not just code to paste.",
           },
           confidence: {
             type: Type.NUMBER,
             description: "Confidence score between 0 and 1",
+          },
+          labels: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.STRING,
+            },
+            description:
+              "Labels from the repository's existing labels that best match this issue. Pick 1-3 labels that accurately describe the issue type, area, or priority. Only use labels from the provided list.",
           },
         },
         required: [
@@ -78,6 +90,7 @@ export const analysisResponseSchema = {
           "snippet",
           "suggestedFix",
           "confidence",
+          "labels",
         ],
       },
     },

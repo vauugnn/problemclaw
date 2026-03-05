@@ -8,7 +8,7 @@ export type {
   FileContent,
 } from "./analysis.js";
 
-export type { OpenClawConfig, PartialConfig } from "./config.js";
+export type { ProblemClawConfig, PartialConfig } from "./config.js";
 
 export type {
   GitHubIssue,

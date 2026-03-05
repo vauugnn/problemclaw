@@ -33,24 +33,37 @@ function tokenize(text: string): string[] {
 }
 
 function formatIssueBody(issue: AnalysisIssue, labels: string[]): string {
-  return [
-    `## ${issue.category} — ${issue.severity}`,
+  const sections: string[] = [
+    `**Category:** ${issue.category} | **Severity:** ${issue.severity} | **Confidence:** ${Math.round(issue.confidence * 100)}%`,
+    "",
+    "---",
+    "",
+    "## Description",
     "",
     issue.description,
     "",
-    `### Location`,
+    "## Location",
+    "",
     `**File:** \`${issue.location.file}\` (lines ${issue.location.startLine}–${issue.location.endLine})`,
+  ];
+
+  // Only include code snippet if it's short and adds clarity
+  const snippetLines = issue.location.snippet.split("\n").length;
+  if (snippetLines <= 20) {
+    sections.push("", "```", issue.location.snippet, "```");
+  }
+
+  sections.push(
     "",
-    "```",
-    issue.location.snippet,
-    "```",
+    "## Recommended Approach",
     "",
-    "### Suggested Fix",
     issue.suggestedFix,
     "",
     "---",
-    `*Confidence: ${Math.round(issue.confidence * 100)}% | Detected by [OpenClaw](https://github.com/openclaw)*`,
-  ].join("\n");
+    `*Detected by [ProblemClaw](https://github.com/vauugnn/problemclaw)*`,
+  );
+
+  return sections.join("\n");
 }
 
 const SIMILARITY_THRESHOLD = 0.4;
@@ -64,10 +77,17 @@ export function deduplicateIssues(
   const seenTitles: string[] = [];
 
   for (const issue of analysisIssues) {
+    // Merge ProblemClaw defaults + severity + AI-suggested repo labels
+    const issueLabels = [
+      ...labels,
+      `severity:${issue.severity}`,
+      ...issue.labels.filter((l) => !labels.includes(l)),
+    ];
+
     const candidate: IssueCreateParams = {
       title: `[${issue.severity}] ${issue.title}`,
-      body: formatIssueBody(issue, labels),
-      labels: [...labels, `severity:${issue.severity}`],
+      body: formatIssueBody(issue, issueLabels),
+      labels: issueLabels,
     };
 
     // Check against existing GitHub issues

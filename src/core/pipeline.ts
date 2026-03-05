@@ -5,13 +5,14 @@ import { analyzeChunk } from "./analyzer.js";
 import { deduplicateIssues } from "./deduplicator.js";
 import { createClient } from "../github/client.js";
 import { fetchExistingIssues, createIssue } from "../github/issues.js";
-import { ensureLabels } from "../github/labels.js";
+import { ensureLabels, fetchRepoLabels } from "../github/labels.js";
 import {
   reportScanStart,
   reportIssuesFound,
   reportCreatedIssues,
   reportDryRun,
   reportSummary,
+  reviewIssues,
 } from "../output/reporter.js";
 import {
   buildJsonReport,
@@ -25,16 +26,16 @@ import {
   failSpinner,
 } from "../output/spinner.js";
 import { logger } from "../utils/logger.js";
-import { getGeminiKey } from "../utils/env.js";
+import { getGeminiKey, detectRepo } from "../utils/env.js";
 import type {
-  OpenClawConfig,
+  ProblemClawConfig,
   AnalysisIssue,
   GitHubIssue,
-  DeduplicationResult,
 } from "../types/index.js";
 
-export async function runPipeline(config: OpenClawConfig): Promise<void> {
+export async function runPipeline(config: ProblemClawConfig): Promise<void> {
   const startTime = Date.now();
+  const scanPath = process.cwd();
 
   if (config.json) {
     setJsonMode(true);
@@ -48,20 +49,26 @@ export async function runPipeline(config: OpenClawConfig): Promise<void> {
         "",
         "Options:",
         "  1. Set GEMINI_API_KEY environment variable",
-        "  2. Pass --gemini-key flag to openclaw scan",
-        "  3. Add geminiKey to .openclawrc.json",
+        "  2. Pass --gemini-key flag to problemclaw scan",
+        "  3. Add geminiKey to .problemclawrc.json",
       ].join("\n"),
     );
   }
 
-  // Step 1: Initialize GitHub client
-  const octokit = createClient(config.githubToken);
+  // Auto-detect repo from git remote if not provided
+  const repo = config.repo ?? detectRepo();
+  if (repo && !config.repo) {
+    logger.info(`Auto-detected repo: ${repo}`);
+  }
 
-  // Step 2: Scan files
+  // Initialize GitHub client if we have a repo
+  const octokit = repo ? createClient(config.githubToken) : null;
+
+  // Step 1: Scan local files
   const spinner = startSpinner("Scanning files...");
 
   const scanResult = await scanFiles({
-    path: process.cwd(),
+    path: scanPath,
     include: config.include,
     exclude: config.exclude,
   });
@@ -72,35 +79,47 @@ export async function runPipeline(config: OpenClawConfig): Promise<void> {
   }
 
   if (!config.json) {
-    reportScanStart(process.cwd(), config.repo, scanResult.totalFiles);
+    reportScanStart(scanPath, repo ?? "(local)", scanResult.totalFiles);
   }
 
-  // Step 3: Chunk files
+  // Step 2: Chunk files
   updateSpinner?.("Chunking files...");
   const chunks = await chunkFiles(
-    process.cwd(),
+    scanPath,
     scanResult.files,
     config.chunkSize,
   );
-  succeedSpinner(`${scanResult.totalFiles} files split into ${chunks.length} chunk(s)`);
+  succeedSpinner(
+    `${scanResult.totalFiles} files split into ${chunks.length} chunk(s)`,
+  );
 
-  // Step 4: Fetch existing issues
-  const issueSpinner = startSpinner("Fetching existing GitHub issues...");
+  // Step 3: Fetch existing issues for deduplication
   let existingIssues: GitHubIssue[] = [];
-  try {
-    existingIssues = await fetchExistingIssues(octokit, config.repo);
-    succeedSpinner(`Fetched ${existingIssues.length} existing issues`);
-  } catch (error) {
-    failSpinner("Could not fetch existing issues, proceeding without deduplication");
-    logger.warn(
-      "GitHub issue fetch failed:",
-      error instanceof Error ? error.message : error,
-    );
+  if (octokit && repo) {
+    const issueSpinner = startSpinner("Fetching existing GitHub issues...");
+    try {
+      existingIssues = await fetchExistingIssues(octokit, repo);
+      succeedSpinner(`Fetched ${existingIssues.length} existing issues`);
+    } catch (error) {
+      failSpinner(
+        "Could not fetch existing issues, proceeding without deduplication",
+      );
+      logger.warn(
+        "GitHub issue fetch failed:",
+        error instanceof Error ? error.message : error,
+      );
+    }
   }
 
   const existingTitles = existingIssues.map((i) => i.title);
 
-  // Step 5: Analyze chunks
+  // Fetch repo labels for AI-assisted label selection
+  let repoLabels: string[] = [];
+  if (octokit && repo) {
+    repoLabels = await fetchRepoLabels(octokit, repo);
+  }
+
+  // Step 4: Analyze chunks with Gemini
   const analyzeSpinner = startSpinner(
     `Analyzing ${chunks.length} chunk(s) with ${config.model}...`,
   );
@@ -118,6 +137,7 @@ export async function runPipeline(config: OpenClawConfig): Promise<void> {
         model: config.model,
         categories: config.categories,
         minSeverity: config.severity,
+        repoLabels,
       });
       allIssues.push(...result.issues);
       return result;
@@ -129,7 +149,7 @@ export async function runPipeline(config: OpenClawConfig): Promise<void> {
     `Analysis complete: ${allIssues.length} potential issues found`,
   );
 
-  // Step 6: Deduplicate
+  // Step 5: Deduplicate
   const deduplicationResults = deduplicateIssues(
     allIssues,
     existingIssues,
@@ -137,35 +157,61 @@ export async function runPipeline(config: OpenClawConfig): Promise<void> {
   );
 
   const uniqueResults = deduplicationResults.filter((r) => !r.isDuplicate);
-
-  // Apply maxIssues limit
   const limitedResults = uniqueResults.slice(0, config.maxIssues);
 
   if (!config.json) {
     reportIssuesFound(deduplicationResults);
   }
 
-  // Step 7: Create issues (or dry run)
+  // Step 6: Create issues (dry run, review, or auto-create)
   const createdIssues: GitHubIssue[] = [];
 
   if (config.dryRun) {
     if (!config.json) {
       reportDryRun(deduplicationResults);
     }
-  } else if (limitedResults.length > 0) {
+  } else if (config.review && limitedResults.length > 0) {
+    // Interactive review mode: user approves/rejects each issue
+    const approved = await reviewIssues(deduplicationResults);
+
+    if (approved.length > 0 && octokit && repo) {
+      const createSpinner = startSpinner(
+        `Creating ${approved.length} approved issue(s)...`,
+      );
+
+      try {
+        await ensureLabels(octokit, repo);
+
+        for (const result of approved) {
+          const created = await createIssue(octokit, repo, result.issue);
+          createdIssues.push(created);
+        }
+
+        succeedSpinner(`Created ${createdIssues.length} issue(s)`);
+      } catch (error) {
+        failSpinner("Failed to create some issues");
+        logger.error(
+          "Issue creation error:",
+          error instanceof Error ? error.message : error,
+        );
+      }
+
+      if (!config.json) {
+        reportCreatedIssues(createdIssues);
+      }
+    } else if (approved.length > 0 && !repo) {
+      logger.warn("No repo detected — cannot create issues. Use --repo or run from a git directory.");
+    }
+  } else if (limitedResults.length > 0 && octokit && repo) {
     const createSpinner = startSpinner(
       `Creating ${limitedResults.length} GitHub issue(s)...`,
     );
 
     try {
-      await ensureLabels(octokit, config.repo);
+      await ensureLabels(octokit, repo);
 
       for (const result of limitedResults) {
-        const created = await createIssue(
-          octokit,
-          config.repo,
-          result.issue,
-        );
+        const created = await createIssue(octokit, repo, result.issue);
         createdIssues.push(created);
       }
 
@@ -185,22 +231,19 @@ export async function runPipeline(config: OpenClawConfig): Promise<void> {
 
   const durationMs = Date.now() - startTime;
 
-  // Step 8: Report summary
+  // Step 7: Report summary
   const stats = {
     filesScanned: scanResult.totalFiles,
     chunksAnalyzed: analysisResults.length,
     issuesFound: allIssues.length,
     issuesCreated: createdIssues.length,
-    duplicatesSkipped: deduplicationResults.filter((r) => r.isDuplicate).length,
+    duplicatesSkipped: deduplicationResults.filter((r) => r.isDuplicate)
+      .length,
     durationMs,
   };
 
   if (config.json) {
-    const report = buildJsonReport(
-      deduplicationResults,
-      createdIssues,
-      stats,
-    );
+    const report = buildJsonReport(deduplicationResults, createdIssues, stats);
     printJsonReport(report);
   } else {
     reportSummary(stats);

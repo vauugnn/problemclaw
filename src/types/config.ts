@@ -1,7 +1,7 @@
 import type { Category, Severity } from "./analysis.js";
 
-export interface OpenClawConfig {
-  repo: string;
+export interface ProblemClawConfig {
+  repo?: string;
   githubToken?: string;
   geminiKey?: string;
   model: string;
@@ -14,7 +14,8 @@ export interface OpenClawConfig {
   concurrency: number;
   labels: string[];
   dryRun: boolean;
+  review: boolean;
   json: boolean;
 }
 
-export type PartialConfig = Partial<OpenClawConfig>;
+export type PartialConfig = Partial<ProblemClawConfig>;

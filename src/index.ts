@@ -8,7 +8,7 @@ export { loadConfigFile, mergeConfig } from "./config/loader.js";
 export { validateConfig } from "./config/schema.js";
 
 export type {
-  OpenClawConfig,
+  ProblemClawConfig,
   AnalysisIssue,
   AnalysisResult,
   GitHubIssue,

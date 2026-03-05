@@ -1,4 +1,5 @@
 import chalk from "chalk";
+import { createInterface } from "node:readline/promises";
 import type { DeduplicationResult, GitHubIssue } from "../types/index.js";
 
 const SEVERITY_COLORS: Record<string, (text: string) => string> = {
@@ -14,7 +15,7 @@ export function reportScanStart(
   fileCount: number,
 ): void {
   console.log();
-  console.log(chalk.bold("OpenClaw Scan"));
+  console.log(chalk.bold("ProblemClaw Scan"));
   console.log(chalk.dim("─".repeat(50)));
   console.log(`  Path:  ${chalk.cyan(path)}`);
   console.log(`  Repo:  ${chalk.cyan(repo)}`);
@@ -82,6 +83,75 @@ export function reportDryRun(results: DeduplicationResult[]): void {
     console.log(chalk.dim(`  Labels: ${result.issue.labels.join(", ")}`));
     console.log();
   }
+}
+
+export async function reviewIssues(
+  results: DeduplicationResult[],
+): Promise<DeduplicationResult[]> {
+  const unique = results.filter((r) => !r.isDuplicate);
+
+  if (unique.length === 0) {
+    console.log(chalk.green.bold("\n✓ No new issues found.\n"));
+    return [];
+  }
+
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const approved: DeduplicationResult[] = [];
+
+  console.log(
+    chalk.bold(`\nFound ${unique.length} issue(s) to review:\n`),
+  );
+
+  for (let i = 0; i < unique.length; i++) {
+    const result = unique[i];
+    const severity =
+      result.issue.title.match(/\[(\w+)\]/)?.[1] ?? "medium";
+    const colorFn = SEVERITY_COLORS[severity] ?? chalk.white;
+    const title = result.issue.title.replace(/\[\w+\]\s*/, "");
+
+    console.log(chalk.dim("═".repeat(60)));
+    console.log(
+      `  ${chalk.bold(`Issue ${i + 1}/${unique.length}`)}  ${colorFn(`[${severity}]`)}`,
+    );
+    console.log(`  ${chalk.bold(title)}`);
+    console.log(chalk.dim("─".repeat(60)));
+    console.log();
+
+    // Print the full issue body (description, location, fix)
+    const bodyLines = result.issue.body.split("\n");
+    for (const line of bodyLines) {
+      console.log(`  ${line}`);
+    }
+
+    console.log();
+    console.log(chalk.dim("─".repeat(60)));
+
+    const answer = await rl.question(
+      `  ${chalk.cyan("Create this issue?")} (${chalk.green("y")}es / ${chalk.red("n")}o / ${chalk.yellow("q")}uit review): `,
+    );
+
+    const choice = answer.trim().toLowerCase();
+
+    if (choice === "y" || choice === "yes") {
+      approved.push(result);
+      console.log(chalk.green("  ✓ Approved\n"));
+    } else if (choice === "q" || choice === "quit") {
+      console.log(chalk.yellow("\n  Stopped review.\n"));
+      break;
+    } else {
+      console.log(chalk.dim("  Skipped\n"));
+    }
+  }
+
+  rl.close();
+
+  console.log(
+    chalk.bold(
+      `\n${approved.length} of ${unique.length} issue(s) approved.\n`,
+    ),
+  );
+
+  return approved;
 }
 
 export function reportError(message: string): void {

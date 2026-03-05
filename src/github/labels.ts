@@ -2,11 +2,11 @@ import type { Octokit } from "@octokit/rest";
 import { parseRepo } from "./client.js";
 import { logger } from "../utils/logger.js";
 
-const OPENCLAW_LABELS: Record<string, { color: string; description: string }> =
+const PROBLEMCLAW_LABELS: Record<string, { color: string; description: string }> =
   {
-    openclaw: {
+    problemclaw: {
       color: "7B68EE",
-      description: "Issue created by OpenClaw",
+      description: "Issue created by ProblemClaw",
     },
     "severity:critical": {
       color: "B60205",
@@ -25,6 +25,42 @@ const OPENCLAW_LABELS: Record<string, { color: string; description: string }> =
       description: "Low severity issue",
     },
   };
+
+/**
+ * Fetch all label names from the repo for AI-assisted label selection.
+ */
+export async function fetchRepoLabels(
+  octokit: Octokit,
+  repoString: string,
+): Promise<string[]> {
+  const { owner, repo } = parseRepo(repoString);
+
+  try {
+    const labels: string[] = [];
+    let page = 1;
+    const perPage = 100;
+
+    while (true) {
+      const response = await octokit.issues.listLabelsForRepo({
+        owner,
+        repo,
+        per_page: perPage,
+        page,
+      });
+
+      labels.push(...response.data.map((l) => l.name));
+
+      if (response.data.length < perPage) break;
+      page++;
+    }
+
+    logger.info(`Fetched ${labels.length} repo labels`);
+    return labels;
+  } catch {
+    logger.warn("Could not fetch repo labels");
+    return [];
+  }
+}
 
 export async function ensureLabels(
   octokit: Octokit,
@@ -45,7 +81,7 @@ export async function ensureLabels(
     return;
   }
 
-  for (const [name, config] of Object.entries(OPENCLAW_LABELS)) {
+  for (const [name, config] of Object.entries(PROBLEMCLAW_LABELS)) {
     if (existingLabels.includes(name)) continue;
 
     try {

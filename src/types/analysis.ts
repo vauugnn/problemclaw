@@ -8,7 +8,11 @@ export type Category =
   | "error-handling"
   | "type-safety"
   | "concurrency"
-  | "memory-leak";
+  | "memory-leak"
+  | "architecture"
+  | "ux"
+  | "feature-gap"
+  | "accessibility";
 
 export interface CodeLocation {
   file: string;
@@ -25,6 +29,7 @@ export interface AnalysisIssue {
   location: CodeLocation;
   suggestedFix: string;
   confidence: number; // 0-1
+  labels: string[]; // AI-suggested labels from the repo's existing labels
 }
 
 export interface AnalysisResult {
