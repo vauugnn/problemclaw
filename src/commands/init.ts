@@ -2,19 +2,7 @@ import type { Command } from "commander";
 import { writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import chalk from "chalk";
-
-const DEFAULT_CONFIG = {
-  repo: "owner/repo",
-  severity: "medium",
-  maxIssues: 10,
-  labels: ["problemclaw"],
-  exclude: [
-    "**/node_modules/**",
-    "**/dist/**",
-    "**/build/**",
-    "**/.git/**",
-  ],
-};
+import { detectRepo } from "../utils/env.js";
 
 export function registerInitCommand(program: Command): void {
   program
@@ -30,20 +18,47 @@ export function registerInitCommand(program: Command): void {
         return;
       }
 
+      const repo = detectRepo();
+
+      const config: Record<string, unknown> = {
+        severity: "medium",
+        maxIssues: 10,
+        labels: ["problemclaw"],
+        exclude: [
+          "**/node_modules/**",
+          "**/dist/**",
+          "**/build/**",
+          "**/.git/**",
+        ],
+      };
+
+      if (repo) {
+        config.repo = repo;
+      }
+
       await writeFile(
         configPath,
-        JSON.stringify(DEFAULT_CONFIG, null, 2) + "\n",
+        JSON.stringify(config, null, 2) + "\n",
       );
 
       console.log(chalk.green(`Created ${configPath}`));
+
+      if (repo) {
+        console.log(`  Repo: ${chalk.cyan(repo)} ${chalk.dim("(auto-detected)")}`);
+      }
+
       console.log();
       console.log("Next steps:");
-      console.log(`  1. Edit ${chalk.cyan(configPath)} with your repo`);
+
+      if (!repo) {
+        console.log(`  1. Edit ${chalk.cyan(configPath)} and add your repo (owner/repo)`);
+      }
+
       console.log(
-        `  2. Set ${chalk.cyan("GEMINI_API_KEY")} environment variable`,
+        `  ${repo ? "1" : "2"}. Run ${chalk.cyan("problemclaw auth")} to set up your Gemini API key`,
       );
       console.log(
-        `  3. Run ${chalk.cyan("problemclaw scan")} to analyze your codebase`,
+        `  ${repo ? "2" : "3"}. Run ${chalk.cyan("problemclaw scan --review")} to analyze your codebase`,
       );
     });
 }
