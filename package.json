@@ -1,6 +1,6 @@
 {
   "name": "problemclaw",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI-powered codebase scanner that identifies issues and creates GitHub issues automatically",
   "type": "module",
   "bin": {
@@ -42,6 +42,7 @@
     "globby": "^14.1.0",
     "ora": "^8.2.0",
     "p-limit": "^7.3.0",
+    "problemclaw": "^0.1.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
